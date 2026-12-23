@@ -26,7 +26,7 @@ func main() {
 	cfg := LoadConfig(*configPath)
 	initLogger(&cfg.Log)
 
-	log.Infow("start", "svc", svc, "configPath", *configPath, "config", cfg)
+	log.Infow("start", "svc", svc, "configPath", *configPath)
 
 	st, err := store.NewStore(cfg.Store)
 	if err != nil {
