@@ -37,9 +37,7 @@ func (_contract *Contract) ParseValidatorInfos(header *types.Header) ([]*model.V
 		nil, nil, nil)
 
 	if err != nil {
-		err = rpcerr.Safe(err)
-		log.Errorw("failed to filter validator created", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	validatorInfos := make([]*model.ValidatorInfo, 0)
@@ -73,40 +71,19 @@ func (_contract *Contract) ParseDelegateTxs(header *types.Header, delegator []co
 			var err error
 			delegateIterator, err = _contract.FilterDelegated(&bind.FilterOpts{Start: number, End: &number},
 				nil, delegator)
-
-			if err != nil {
-				err = rpcerr.Safe(err)
-				log.Errorw("failed to filter delegated", "err", err)
-				return err
-			}
-
-			return nil
+			return rpcerr.Safe(err)
 		},
 		func() error {
 			var err error
 			unDelegateIterator, err = _contract.FilterUndelegated(&bind.FilterOpts{Start: number, End: &number},
 				nil, delegator)
-
-			if err != nil {
-				err = rpcerr.Safe(err)
-				log.Errorw("failed to filter undelegated", "err", err)
-				return err
-			}
-
-			return nil
+			return rpcerr.Safe(err)
 		},
 		func() error {
 			var err error
 			reDelegateIterator, err = _contract.FilterRedelegated(&bind.FilterOpts{Start: number, End: &number},
 				nil, nil, delegator)
-
-			if err != nil {
-				err = rpcerr.Safe(err)
-				log.Errorw("failed to filter redelegated", "err", err)
-				return err
-			}
-
-			return nil
+			return rpcerr.Safe(err)
 		},
 	)
 	if err != nil {
@@ -168,9 +145,7 @@ func (_contract *Contract) ParseSlashEvents(header *types.Header) ([]*model.Slas
 		nil)
 
 	if err != nil {
-		err = rpcerr.Safe(err)
-		log.Errorw("failed to filter validator slashed", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	slashEvents := make([]*model.SlashEvent, 0)
