@@ -3,6 +3,7 @@ package indexer
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"math/big"
 	"net"
 	"net/http"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/bnb-chain/bsc-staking-indexer/contract/stakecredit"
 	"github.com/bnb-chain/bsc-staking-indexer/contract/stakehub"
+	"github.com/bnb-chain/bsc-staking-indexer/internal/rpcerr"
 	"github.com/bnb-chain/bsc-staking-indexer/model"
 	"github.com/bnb-chain/bsc-staking-indexer/store"
 )
@@ -64,8 +66,7 @@ type Config struct {
 func New(ctx context.Context, cfg Config, store store.Store) (Indexer, error) {
 	client, err := ethclient.DialOptions(ctx, cfg.RPCURL, rpc.WithHTTPClient(httpClient))
 	if err != nil {
-		log.Errorw("indexer: failed to dial ethclient", "err", err)
-		return nil, err
+		return nil, errors.New("failed to connect to RPC endpoint")
 	}
 
 	cursor, err := store.QueryCursor(ctx)
@@ -262,15 +263,16 @@ func (i *indexer) saveBlockData(ctx context.Context, headerRes *headerLoadResult
 }
 
 func RtyDo(retryFn func() error) error {
-	return retry.Do(
+	err := retry.Do(
 		retryFn,
 		RtyAttempts,
 		RtyDelay,
 		RtyErr,
 		retry.OnRetry(func(n uint, err error) {
-			log.Errorf("indexer: retry failed, err: %v, attempt: %d times, max_attempts: %d", err, n+1, RtyNum)
+			log.Errorf("indexer: retry failed, err: %v, attempt: %d times, max_attempts: %d", rpcerr.Safe(err), n+1, RtyNum)
 		}),
 	)
+	return rpcerr.Safe(err)
 }
 
 var BreatheBlockInterval uint64 = 86400 // Controls the interval for updateValidatorSetV2

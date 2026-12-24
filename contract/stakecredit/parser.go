@@ -8,9 +8,9 @@ import (
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
 	"github.com/ethereum/go-ethereum/ethclient"
-	"github.com/node-real/go-pkg/log"
 	"github.com/shopspring/decimal"
 
+	"github.com/bnb-chain/bsc-staking-indexer/internal/rpcerr"
 	"github.com/bnb-chain/bsc-staking-indexer/model"
 )
 
@@ -41,8 +41,7 @@ func (_contract *ContractWithInfo) ParseBreathBlockEvents(header *types.Header) 
 	number := header.Number.Uint64()
 	iterator, err := _contract.FilterRewardReceived(&bind.FilterOpts{Start: number, End: &number})
 	if err != nil {
-		log.Errorw("failed to filter reward received", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	events := make([]*model.BreathBlockRewardEvent, 0)
@@ -66,21 +65,18 @@ func (_contract *ContractWithInfo) ParseValidator(header *types.Header) (*model.
 	reward, err := _contract.RewardRecord(&bind.CallOpts{BlockNumber: header.Number},
 		big.NewInt(int64(header.Time/BreatheBlockInterval)-1))
 	if err != nil {
-		log.Errorw("failed to call reward record", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	bnb, err := _contract.TotalPooledBNBRecord(&bind.CallOpts{BlockNumber: header.Number},
 		big.NewInt(int64(header.Time/BreatheBlockInterval)-1))
 	if err != nil {
-		log.Errorw("failed to call total pooled bnb record", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	credit, err := _contract.TotalSupply(&bind.CallOpts{BlockNumber: big.NewInt(header.Number.Int64() - 1)})
 	if err != nil {
-		log.Errorw("failed to call total supply", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	return &model.Validator{
@@ -96,8 +92,7 @@ func (_contract *ContractWithInfo) ParseValidator(header *types.Header) (*model.
 func (_contract *ContractWithInfo) ParseDelegator(header *types.Header, delegator common.Address) (*model.Delegator, error) {
 	amount, err := _contract.GetPooledBNB(&bind.CallOpts{BlockNumber: big.NewInt(header.Number.Int64() - 1)}, delegator)
 	if err != nil {
-		log.Errorw("failed to call get pooled bnb", "err", err)
-		return nil, err
+		return nil, rpcerr.Safe(err)
 	}
 
 	return &model.Delegator{
